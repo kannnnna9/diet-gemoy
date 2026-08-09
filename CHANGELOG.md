@@ -2,6 +2,33 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) & [SemVer](https://semver.org/).
 
+## [1.6.0] — 2026-08-09
+
+### Ditambahkan
+- **Catat Jalan**: form di halaman Catat untuk mencatat sesi jalan dari Strava
+  (tanggal, jarak, durasi, kalori). Jarak menerima titik maupun koma, durasi
+  menerima jam:menit atau menit saja. Satu hari boleh berisi lebih dari satu
+  sesi; tiap baris sesi bisa diganti atau dihapus sendiri.
+- **Ringkasan Jalan** di halaman Progres: total jarak, waktu, dan kalori per
+  minggu (Senin–Minggu) dan per bulan, plus kalender bulanan bertanda hari
+  jalan.
+- **Streak mingguan**: hitungan minggu berturut-turut yang ada sesi jalannya.
+  Tidak putus di Senin pagi — minggu berjalan tidak dihitung gagal sebelum
+  minggunya habis.
+- **Ringkasan harian di Beranda** dan kartu **"Jalan minggu ini"** di halaman
+  Pasangan, ikut tersinkronkan lewat Supabase.
+
+### Diperbaiki
+- **Tanggal sesi jalan memakai tanggal lokal (WIB), bukan UTC.** Sesi yang
+  dicatat sebelum jam 7 pagi tidak lagi mundur ke hari sebelumnya.
+- **Hapus sesi kini ikut terkirim ke cloud.** Sebelumnya penghapusan hanya
+  berlaku di perangkat, dan sinkronisasi berikutnya menghidupkannya kembali.
+
+### Catatan
+- Butuh migrasi Supabase: constraint `jenis` pada tabel `tracking` harus
+  menerima `'jalan'`. Tanpa itu, penyimpanan ditolak tanpa pesan dan data
+  hanya bertahan di perangkat. Lihat blok migrasi di `supabase/schema.sql`.
+
 ## [1.5.0] — 2026-08-05
 
 ### Ditambahkan

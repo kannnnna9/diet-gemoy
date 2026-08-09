@@ -16,7 +16,7 @@ create table if not exists public.tracking (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   profil_id text not null,
-  jenis text not null check (jenis in ('bb','ukuran','checklist')),
+  jenis text not null check (jenis in ('bb','ukuran','checklist','jalan')),
   tanggal date not null,
   payload jsonb not null default '{}',
   updated_at timestamptz not null default now(),
@@ -58,3 +58,41 @@ create policy "tracking_select_own_or_partner" on public.tracking
 --
 -- update public.profiles set pasangan_user_id = '<uid-istri>' where profil_id = 'paypey';
 -- update public.profiles set pasangan_user_id = '<uid-suami>' where profil_id = 'ffazeyall';
+
+-- =====================================================================
+-- MIGRASI 2026-08-09 — menambah jenis 'jalan' (fitur Catat Jalan, v1.6.0).
+-- SUDAH dijalankan Reza di SQL Editor Supabase.
+--
+-- Constraint lama dibuat inline tanpa nama eksplisit, jadi namanya diberi
+-- otomatis oleh PostgreSQL. Blok ini MENCARI namanya, bukan menebak.
+--
+-- JANGAN pakai `drop constraint if exists <nama-tebakan>`: kalau tebakannya
+-- salah, perintah itu tetap sukses tanpa melakukan apa pun, constraint lama
+-- tetap menolak 'jalan', dan constraint baru ikut terpasang di sebelahnya —
+-- data ditolak diam-diam sementara dashboard bilang berhasil dua kali.
+-- =====================================================================
+do $$
+declare c record;
+begin
+  for c in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.tracking'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%jenis%'
+  loop
+    execute format('alter table public.tracking drop constraint %I', c.conname);
+  end loop;
+end $$;
+
+alter table public.tracking add constraint tracking_jenis_check
+  check (jenis in ('bb','ukuran','checklist','jalan'));
+
+-- Verifikasi: harus mengembalikan TEPAT SATU baris yang memuat 'jalan'.
+-- Dua baris = constraint lama masih hidup, ulangi blok do $$ di atas.
+--
+-- select conname, pg_get_constraintdef(oid)
+-- from pg_constraint
+-- where conrelid = 'public.tracking'::regclass
+--   and contype = 'c'
+--   and pg_get_constraintdef(oid) ilike '%jenis%';
