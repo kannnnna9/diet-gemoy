@@ -118,3 +118,56 @@ describe('pemisahan profil', () => {
     expect(t.getRiwayatJalan()[0].sesi[0].jarakKm).toBe(5.2)
   })
 })
+describe('hapusSesiJalan', () => {
+  it('membuang sesi pada indeks yang ditunjuk, sisanya tetap', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    t.tambahJalan('2026-08-09', { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'sore' })
+    t.hapusSesiJalan('2026-08-09', 0)
+    const r = t.getRiwayatJalan()
+    expect(r[0].sesi).toHaveLength(1)
+    expect(r[0].sesi[0].catatan).toBe('sore')
+  })
+
+  it('sisa sesi didorong ke cloud', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    const sesiSore = { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'sore' }
+    t.tambahJalan('2026-08-09', sesiSore)
+    vi.mocked(push).mockClear()
+    t.hapusSesiJalan('2026-08-09', 0)
+    expect(push).toHaveBeenCalledWith('jalan', '2026-08-09', { sesi: [sesiSore] })
+  })
+
+  it('menghapus sesi terakhir membuang hari itu dari array', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    t.hapusSesiJalan('2026-08-09', 0)
+    expect(t.getRiwayatJalan()).toHaveLength(0)
+  })
+
+  it('hari yang jadi kosong TETAP didorong ke cloud sebagai sesi kosong', () => {
+    // Tanpa ini, pullMine berikutnya menghidupkan lagi sesi yang sudah dihapus.
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    vi.mocked(push).mockClear()
+    t.hapusSesiJalan('2026-08-09', 0)
+    expect(push).toHaveBeenCalledWith('jalan', '2026-08-09', { sesi: [] })
+  })
+
+  it('stempel waktu diperbarui saat menghapus', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    ls['dg:paypey:jalan:2026-08-09:ts'] = '"1970-01-01T00:00:00.000Z"'
+    t.hapusSesiJalan('2026-08-09', 0)
+    expect(ls['dg:paypey:jalan:2026-08-09:ts']).not.toContain('1970')
+  })
+
+  it('tanggal atau indeks yang tidak ada tidak melempar error', () => {
+    const t = useTrackingStore()
+    expect(() => t.hapusSesiJalan('2026-01-01', 0)).not.toThrow()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    expect(() => t.hapusSesiJalan('2026-08-09', 5)).not.toThrow()
+    expect(t.getRiwayatJalan()[0].sesi).toHaveLength(1)
+  })
+})

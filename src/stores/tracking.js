@@ -154,6 +154,23 @@ export const useTrackingStore = defineStore('tracking', () => {
     return simpanHariJalan(r, tanggal, sesi)
   }
 
+  // Hari yang kehabisan sesi tetap didorong ke cloud sebagai { sesi: [] }.
+  // Tanpa itu baris lama di Supabase menang saat pull berikutnya dan sesi yang
+  // sudah dihapus muncul lagi.
+  function hapusSesiJalan(tanggal, indeks) {
+    ensureRiwayatJalan()
+    const p = pid()
+    const r = [...riwayatJalanMap.value[p]]
+    const idx = r.findIndex(e => e.tanggal === tanggal)
+    if (idx < 0) return r
+    const sesi = [...r[idx].sesi]
+    if (indeks < 0 || indeks >= sesi.length) return r
+    sesi.splice(indeks, 1)
+    if (sesi.length === 0) r.splice(idx, 1)
+    else r[idx] = { ...r[idx], sesi }
+    return simpanHariJalan(r, tanggal, sesi)
+  }
+
   // Terima hasil pull dari cloud, rekonsiliasi LWW vs timestamp lokal, tulis balik ke ref & localStorage.
   function terimaDariCloud(jenis, tanggal, payload, updated_at) {
     const p = pid()
@@ -225,6 +242,7 @@ export const useTrackingStore = defineStore('tracking', () => {
     getRiwayatJalan,
     tambahJalan,
     gantiSesiJalan,
+    hapusSesiJalan,
     terimaDariCloud,
   }
 })
