@@ -49,3 +49,43 @@ export function formatJarak(km) {
   const dibulatkan = Math.round(angka * 10) / 10
   return String(dibulatkan).replace('.', ',')
 }
+
+/**
+ * Tanggal ISO menjadi Date pada tengah hari waktu lokal.
+ *
+ * Tengah hari dipilih supaya penambahan/pengurangan hari tidak pernah
+ * tergelincir akibat pergeseran waktu; jam 12 memberi jarak 12 jam ke kedua
+ * batas hari.
+ */
+function keTanggal(iso) {
+  const [th, bl, tg] = iso.split('-').map(Number)
+  return new Date(th, bl - 1, tg, 12, 0, 0)
+}
+
+/** Geser tanggal ISO sebanyak n hari (boleh negatif). */
+export function geserHari(iso, n) {
+  const d = keTanggal(iso)
+  d.setDate(d.getDate() + n)
+  return tanggalLokal(d)
+}
+
+/**
+ * Hari Senin pada minggu yang memuat tanggal ini.
+ * getDay(): 0=Minggu, 1=Senin ... 6=Sabtu. Minggu digeser 6 hari ke belakang,
+ * bukan 0, supaya hari Minggu masuk ke minggu yang baru saja lewat.
+ */
+export function awalMinggu(iso) {
+  const hari = keTanggal(iso).getDay()
+  const geser = hari === 0 ? 6 : hari - 1
+  return geserHari(iso, -geser)
+}
+
+/** Hari Minggu pada minggu yang memuat tanggal ini. */
+export function akhirMinggu(iso) {
+  return geserHari(awalMinggu(iso), 6)
+}
+
+/** Apakah tanggal ISO berada di dalam rentang, batas ikut terhitung. */
+export function dalamRentang(iso, dari, sampai) {
+  return iso >= dari && iso <= sampai
+}

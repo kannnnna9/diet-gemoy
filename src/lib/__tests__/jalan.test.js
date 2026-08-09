@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak } from '../jalan.js'
+import {
+  tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak,
+  awalMinggu, akhirMinggu, dalamRentang, geserHari,
+} from '../jalan.js'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -111,5 +114,66 @@ describe('formatJarak', () => {
   })
   it('angka bulat tanpa desimal', () => {
     expect(formatJarak(5)).toBe('5')
+  })
+})
+describe('awalMinggu — minggu dimulai hari Senin', () => {
+  it('hari Rabu → Senin di minggu yang sama', () => {
+    // 2026-08-12 adalah Rabu; Senin-nya 2026-08-10
+    expect(awalMinggu('2026-08-12')).toBe('2026-08-10')
+  })
+  it('hari Senin → dirinya sendiri', () => {
+    expect(awalMinggu('2026-08-10')).toBe('2026-08-10')
+  })
+  it('hari Minggu → Senin SEBELUMNYA, bukan Senin besoknya', () => {
+    // 2026-08-09 adalah Minggu; Senin-nya 2026-08-03
+    expect(awalMinggu('2026-08-09')).toBe('2026-08-03')
+  })
+  it('melewati batas bulan', () => {
+    // 2026-08-01 adalah Sabtu; Senin-nya 2026-07-27
+    expect(awalMinggu('2026-08-01')).toBe('2026-07-27')
+  })
+})
+
+describe('akhirMinggu', () => {
+  it('hari Rabu → Minggu di minggu yang sama', () => {
+    expect(akhirMinggu('2026-08-12')).toBe('2026-08-16')
+  })
+  it('hari Minggu → dirinya sendiri', () => {
+    expect(akhirMinggu('2026-08-09')).toBe('2026-08-09')
+  })
+})
+
+describe('geserHari', () => {
+  it('maju satu hari', () => {
+    expect(geserHari('2026-08-09', 1)).toBe('2026-08-10')
+  })
+  it('maju melewati akhir bulan', () => {
+    expect(geserHari('2026-08-31', 1)).toBe('2026-09-01')
+  })
+  it('mundur satu hari melewati awal bulan', () => {
+    expect(geserHari('2026-08-01', -1)).toBe('2026-07-31')
+  })
+  it('mundur tujuh hari', () => {
+    expect(geserHari('2026-08-10', -7)).toBe('2026-08-03')
+  })
+  it('tahun kabisat: 28 Feb 2028 maju satu hari jadi 29', () => {
+    expect(geserHari('2028-02-28', 1)).toBe('2028-02-29')
+  })
+  it('bukan kabisat: 28 Feb 2026 maju satu hari jadi 1 Maret', () => {
+    expect(geserHari('2026-02-28', 1)).toBe('2026-03-01')
+  })
+})
+
+describe('dalamRentang', () => {
+  it('tanggal di dalam rentang', () => {
+    expect(dalamRentang('2026-08-12', '2026-08-10', '2026-08-16')).toBe(true)
+  })
+  it('batas awal dan akhir ikut terhitung', () => {
+    expect(dalamRentang('2026-08-10', '2026-08-10', '2026-08-16')).toBe(true)
+    expect(dalamRentang('2026-08-16', '2026-08-10', '2026-08-16')).toBe(true)
+  })
+  it('di luar rentang', () => {
+    expect(dalamRentang('2026-08-09', '2026-08-10', '2026-08-16')).toBe(false)
+    expect(dalamRentang('2026-08-17', '2026-08-10', '2026-08-16')).toBe(false)
   })
 })
