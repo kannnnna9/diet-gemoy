@@ -235,3 +235,13 @@ export function petakKalender(riwayat = [], tahun, bulan) {
 
   return petak
 }
+
+const BULAN_PANJANG = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+]
+
+/** Nama bulan lengkap untuk judul kalender. Argumen 1–12, bukan indeks. */
+export function namaBulanPanjang(bulan) {
+  return BULAN_PANJANG[bulan - 1] ?? ''
+}

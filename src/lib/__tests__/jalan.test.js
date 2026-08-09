@@ -5,6 +5,7 @@ import {
   jumlahkanSesi, ringkasPeriode, ringkasMingguIni, ringkasBulanIni,
   streakMingguan,
   petakKalender, NAMA_HARI,
+  namaBulanPanjang,
 } from '../jalan.js'
 
 afterEach(() => {
@@ -391,5 +392,17 @@ describe('petakKalender', () => {
     const petak = petakKalender([], 2026, 6)
     expect(petak[0].tanggal).toBe('2026-06-01')
     expect(petak[0].bulanIni).toBe(true)
+  })
+})
+
+describe('namaBulanPanjang', () => {
+  it('bulan 8 → Agustus', () => {
+    expect(namaBulanPanjang(8)).toBe('Agustus')
+  })
+  it('bulan 1 → Januari', () => {
+    expect(namaBulanPanjang(1)).toBe('Januari')
+  })
+  it('bulan 12 → Desember', () => {
+    expect(namaBulanPanjang(12)).toBe('Desember')
   })
 })
