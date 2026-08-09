@@ -26,6 +26,14 @@
       </div>
     </div>
 
+    <div v-if="jalanHariIni" class="card">
+      <h3 class="card-title">Jalan hari ini</h3>
+      <p class="text-sm">
+        {{ formatJarak(jalanHariIni.km) }} km · {{ formatDurasi(jalanHariIni.detik) }}
+        <template v-if="jalanHariIni.kkal !== null"> · {{ jalanHariIni.kkal }} kkal terbakar</template>
+      </p>
+    </div>
+
     <div v-if="jadwalHari" class="card">
       <h3 class="card-title">{{ namaHari }}</h3>
       <div v-if="jadwalHari.pagi" class="jadwal-item">
@@ -64,12 +72,15 @@
 <script setup>
 import { computed } from 'vue'
 import { useProfileStore } from '../stores/profile'
+import { useTrackingStore } from '../stores/tracking'
 import { getProfil, getFaseAktif, getJadwalHari, getHariIni, getProgram } from '../data/program'
+import { tanggalLokal, jumlahkanSesi, formatDurasi, formatJarak } from '../lib/jalan'
 import ChecklistHari from '../components/ChecklistHari.vue'
 import StarterCard from '../components/StarterCard.vue'
 import ReminderSekarang from '../components/ReminderSekarang.vue'
 
 const profile = useProfileStore()
+const tracking = useTrackingStore()
 const prog = getProgram()
 
 const hariNames = { minggu:'Minggu', senin:'Senin', selasa:'Selasa', rabu:'Rabu', kamis:'Kamis', jumat:'Jumat', sabtu:'Sabtu' }
@@ -92,6 +103,15 @@ const kaloriTampil = computed(() => {
     }
   }
   return { min: base.min, max: base.max }
+})
+
+// Informasi saja — sengaja TIDAK mengubah angka target kalori. Kalori Strava
+// adalah taksiran yang sering kelebihan; "makan balik" kalori olahraga adalah
+// cara klasik defisit bocor tanpa disadari.
+const jalanHariIni = computed(() => {
+  const hari = tracking.getRiwayatJalan().find(e => e.tanggal === tanggalLokal())
+  if (!hari || hari.sesi.length === 0) return null
+  return jumlahkanSesi(hari.sesi)
 })
 </script>
 

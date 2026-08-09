@@ -16,6 +16,15 @@
         <p class="checklist-ringkas">{{ checklistRingkas }}</p>
       </section>
 
+      <section class="card">
+        <h3 class="card-title">Jalan minggu ini</h3>
+        <p v-if="jalanPasangan.hariAktif > 0" class="checklist-ringkas">
+          {{ formatJarak(jalanPasangan.km) }} km · {{ formatDurasi(jalanPasangan.detik) }}
+          <template v-if="jalanPasangan.kkal !== null"> · {{ jalanPasangan.kkal }} kkal</template>
+        </p>
+        <p v-else class="text-muted">Belum ada catatan minggu ini.</p>
+      </section>
+
       <p class="text-sm catatan">Data pasangan read-only. Foto tetap lokal di HP masing-masing.</p>
     </template>
   </div>
@@ -26,6 +35,7 @@ import { computed, ref, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { get } from '../lib/storage'
 import { formatTanggalId } from '../data/program'
+import { tanggalLokal, ringkasMingguIni, formatDurasi, formatJarak } from '../lib/jalan'
 
 const auth = useAuthStore()
 const cache = ref([])
@@ -55,6 +65,16 @@ const checklistRingkas = computed(() => {
   const total = Object.keys(cl.payload || {}).length
   const done = Object.values(cl.payload || {}).filter(Boolean).length
   return total > 0 ? `${done}/${total} tercentang` : 'Belum ada'
+})
+
+// Hanya ringkasan mingguan. Rincian harian, catatan pribadi, dan streak
+// sengaja tidak ditampilkan — streak adalah alat dorongan diri, bukan bahan
+// perbandingan antar pasangan.
+const jalanPasangan = computed(() => {
+  const riwayat = cache.value
+    .filter(r => r.jenis === 'jalan')
+    .map(r => ({ tanggal: r.tanggal, sesi: r.payload?.sesi ?? [] }))
+  return ringkasMingguIni(riwayat, tanggalLokal())
 })
 </script>
 
