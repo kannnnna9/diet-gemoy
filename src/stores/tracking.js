@@ -207,6 +207,31 @@ export const useTrackingStore = defineStore('tracking', () => {
       set(p, kunciTs, menang.updated_at)
       return
     }
+    if (jenis === 'jalan') {
+      const kunciTs = `jalan:${tanggal}:ts`
+      ensureRiwayatJalan()
+      const r = [...riwayatJalanMap.value[p]]
+      const lokalEntry = r.find(e => e.tanggal === tanggal)
+      const lokal = lokalEntry
+        ? { payload: { sesi: lokalEntry.sesi }, updated_at: get(p, kunciTs, '1970-01-01T00:00:00Z') }
+        : null
+      const menang = pilihLww(lokal, cloud)
+      const sesiMenang = menang.payload?.sesi ?? []
+      const idx = r.findIndex(e => e.tanggal === tanggal)
+      // sesi kosong = hari itu memang dihapus, bukan data rusak yang diabaikan.
+      if (sesiMenang.length === 0) {
+        if (idx >= 0) r.splice(idx, 1)
+      } else if (idx >= 0) {
+        r[idx] = { ...r[idx], sesi: sesiMenang }
+      } else {
+        r.push({ tanggal, sesi: sesiMenang })
+      }
+      r.sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+      riwayatJalanMap.value = { ...riwayatJalanMap.value, [p]: r }
+      set(p, 'riwayatJalan', r)
+      set(p, kunciTs, menang.updated_at)
+      return
+    }
     if (jenis === 'ukuran') {
       const tgl = payload.tanggal || tanggal
       const kunciTs = `ukuran:${tgl}:ts`

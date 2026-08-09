@@ -27,7 +27,10 @@ globalThis.localStorage = {
 beforeEach(() => {
   Object.keys(ls).forEach(k => delete ls[k])
   ls['dg:_global:profilAktif'] = 'paypey'
-  vi.resetAllMocks()
+  // clearAllMocks (bukan resetAllMocks): reset menghapus implementasi mock
+  // pilihLww yang ditulis di mock factory, membuat rekonsiliasi LWW di
+  // terimaDariCloud selalu undefined.
+  vi.clearAllMocks()
   setActivePinia(createPinia())
 })
 
@@ -169,5 +172,62 @@ describe('hapusSesiJalan', () => {
     t.tambahJalan('2026-08-09', sesiContoh)
     expect(() => t.hapusSesiJalan('2026-08-09', 5)).not.toThrow()
     expect(t.getRiwayatJalan()[0].sesi).toHaveLength(1)
+  })
+})
+
+describe('terimaDariCloud — jenis jalan', () => {
+  it('data cloud masuk saat lokal belum punya apa-apa', () => {
+    const t = useTrackingStore()
+    t.terimaDariCloud('jalan', '2026-08-09', { sesi: [sesiContoh] }, '2026-08-09T10:00:00Z')
+    const r = t.getRiwayatJalan()
+    expect(r).toHaveLength(1)
+    expect(r[0].sesi[0].jarakKm).toBe(5.2)
+  })
+
+  it('cloud lebih baru menang atas lokal', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    ls['dg:paypey:jalan:2026-08-09:ts'] = JSON.stringify('2026-08-09T08:00:00.000Z')
+    const sesiCloud = { jarakKm: 9, detik: 3600, kkal: 700, catatan: 'dari HP lain' }
+    t.terimaDariCloud('jalan', '2026-08-09', { sesi: [sesiCloud] }, '2026-08-09T12:00:00Z')
+    expect(t.getRiwayatJalan()[0].sesi[0].jarakKm).toBe(9)
+  })
+
+  it('lokal lebih baru menang atas cloud', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    ls['dg:paypey:jalan:2026-08-09:ts'] = JSON.stringify('2026-08-09T20:00:00.000Z')
+    const sesiCloud = { jarakKm: 9, detik: 3600, kkal: 700, catatan: 'basi' }
+    t.terimaDariCloud('jalan', '2026-08-09', { sesi: [sesiCloud] }, '2026-08-09T12:00:00Z')
+    expect(t.getRiwayatJalan()[0].sesi[0].jarakKm).toBe(5.2)
+  })
+
+  it('payload sesi kosong yang lebih baru MENGHAPUS hari itu', () => {
+    // Ini yang membuat penghapusan di HP lain ikut menyebar ke sini.
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    ls['dg:paypey:jalan:2026-08-09:ts'] = JSON.stringify('2026-08-09T08:00:00.000Z')
+    t.terimaDariCloud('jalan', '2026-08-09', { sesi: [] }, '2026-08-09T12:00:00Z')
+    expect(t.getRiwayatJalan()).toHaveLength(0)
+  })
+
+  it('payload rusak tanpa sesi tidak melempar error', () => {
+    const t = useTrackingStore()
+    expect(() => t.terimaDariCloud('jalan', '2026-08-09', {}, '2026-08-09T12:00:00Z')).not.toThrow()
+    expect(t.getRiwayatJalan()).toHaveLength(0)
+  })
+
+  it('array tetap urut tanggal setelah menerima data cloud', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-12', sesiContoh)
+    t.terimaDariCloud('jalan', '2026-08-03', { sesi: [sesiContoh] }, '2026-08-03T10:00:00Z')
+    expect(t.getRiwayatJalan().map(e => e.tanggal)).toEqual(['2026-08-03', '2026-08-12'])
+  })
+
+  it('tidak mendorong balik ke cloud saat menerima', () => {
+    const t = useTrackingStore()
+    vi.mocked(push).mockClear()
+    t.terimaDariCloud('jalan', '2026-08-09', { sesi: [sesiContoh] }, '2026-08-09T10:00:00Z')
+    expect(push).not.toHaveBeenCalled()
   })
 })
