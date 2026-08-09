@@ -4,6 +4,7 @@ import {
   awalMinggu, akhirMinggu, dalamRentang, geserHari,
   jumlahkanSesi, ringkasPeriode, ringkasMingguIni, ringkasBulanIni,
   streakMingguan,
+  petakKalender, NAMA_HARI,
 } from '../jalan.js'
 
 afterEach(() => {
@@ -310,5 +311,85 @@ describe('streakMingguan', () => {
   it('hari tanpa sesi (array kosong) tidak dihitung berisi', () => {
     const data = [{ tanggal: '2026-08-12', sesi: [] }]
     expect(streakMingguan(data, '2026-08-12')).toBe(0)
+  })
+})
+
+describe('NAMA_HARI', () => {
+  it('dimulai dari Senin sesuai acuan Strava', () => {
+    expect(NAMA_HARI).toEqual(['S', 'S', 'R', 'K', 'J', 'S', 'M'])
+  })
+})
+
+describe('petakKalender', () => {
+  const data = [
+    { tanggal: '2026-08-10', sesi: [{ jarakKm: 5.2, detik: 2292, kkal: 410, catatan: '' }] },
+    {
+      tanggal: '2026-08-12',
+      sesi: [
+        { jarakKm: 3, detik: 1800, kkal: 200, catatan: '' },
+        { jarakKm: 2, detik: 1200, kkal: 150, catatan: '' },
+      ],
+    },
+  ]
+
+  it('jumlah petak selalu kelipatan tujuh', () => {
+    const petak = petakKalender(data, 2026, 8)
+    expect(petak.length % 7).toBe(0)
+  })
+
+  it('Agustus 2026 mulai hari Sabtu → lima petak kosong di depan', () => {
+    // 2026-08-01 adalah Sabtu. Senin..Jumat = 5 petak bukan-bulan-ini.
+    const petak = petakKalender(data, 2026, 8)
+    expect(petak.slice(0, 5).every(p => p.bulanIni === false)).toBe(true)
+    expect(petak[5].tanggal).toBe('2026-08-01')
+  })
+
+  it('menandai hari yang ada sesinya', () => {
+    const petak = petakKalender(data, 2026, 8)
+    const tgl10 = petak.find(p => p.tanggal === '2026-08-10')
+    expect(tgl10.aktif).toBe(true)
+    expect(tgl10.km).toBe(5.2)
+    expect(tgl10.jumlahSesi).toBe(1)
+  })
+
+  it('hari dengan dua sesi ditandai jumlahSesi 2', () => {
+    const petak = petakKalender(data, 2026, 8)
+    const tgl12 = petak.find(p => p.tanggal === '2026-08-12')
+    expect(tgl12.jumlahSesi).toBe(2)
+    expect(tgl12.km).toBe(5)
+  })
+
+  it('hari tanpa sesi tidak aktif', () => {
+    const petak = petakKalender(data, 2026, 8)
+    const tgl11 = petak.find(p => p.tanggal === '2026-08-11')
+    expect(tgl11.aktif).toBe(false)
+    expect(tgl11.km).toBe(0)
+  })
+
+  it('Agustus (31 hari) menandai semua hari bulan ini', () => {
+    const petak = petakKalender(data, 2026, 8)
+    expect(petak.filter(p => p.bulanIni).length).toBe(31)
+  })
+
+  it('Februari 2028 (kabisat) punya 29 hari', () => {
+    expect(petakKalender([], 2028, 2).filter(p => p.bulanIni).length).toBe(29)
+  })
+
+  it('Februari 2026 (bukan kabisat) punya 28 hari', () => {
+    expect(petakKalender([], 2026, 2).filter(p => p.bulanIni).length).toBe(28)
+  })
+
+  it('bulan yang dimulai hari Minggu diberi enam petak kosong di depan', () => {
+    // 2026-11-01 adalah Minggu → Senin..Sabtu = 6 petak kosong.
+    const petak = petakKalender([], 2026, 11)
+    expect(petak.slice(0, 6).every(p => p.bulanIni === false)).toBe(true)
+    expect(petak[6].tanggal).toBe('2026-11-01')
+  })
+
+  it('bulan yang dimulai hari Senin tidak punya petak kosong di depan', () => {
+    // 2026-06-01 adalah Senin.
+    const petak = petakKalender([], 2026, 6)
+    expect(petak[0].tanggal).toBe('2026-06-01')
+    expect(petak[0].bulanIni).toBe(true)
   })
 })

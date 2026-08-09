@@ -184,3 +184,54 @@ export function streakMingguan(riwayat = [], acuan = tanggalLokal()) {
   }
   return streak
 }
+
+/** Label baris hari pada kalender, dimulai Senin (mengikuti acuan Strava). */
+export const NAMA_HARI = ['S', 'S', 'R', 'K', 'J', 'S', 'M']
+
+/**
+ * Susun petak kalender satu bulan, rata kelipatan tujuh, kolom pertama Senin.
+ *
+ * @param riwayat array entri Jalan
+ * @param tahun   empat digit, mis. 2026
+ * @param bulan   1–12 (bukan indeks 0-based ala Date)
+ * @returns array petak: { tanggal, hari, bulanIni, aktif, km, detik, kkal, jumlahSesi }
+ */
+export function petakKalender(riwayat = [], tahun, bulan) {
+  const perTanggal = new Map()
+  for (const hari of riwayat) {
+    const sesi = hari.sesi ?? []
+    if (sesi.length > 0) perTanggal.set(hari.tanggal, jumlahkanSesi(sesi))
+  }
+
+  const jumlahHari = new Date(tahun, bulan, 0).getDate()
+  const hariPertama = new Date(tahun, bulan - 1, 1).getDay() // 0=Minggu
+  const kosongDepan = hariPertama === 0 ? 6 : hariPertama - 1
+
+  const petak = []
+
+  for (let i = 0; i < kosongDepan; i++) {
+    petak.push({ tanggal: null, hari: null, bulanIni: false, aktif: false, km: 0, detik: 0, kkal: null, jumlahSesi: 0 })
+  }
+
+  const blStr = String(bulan).padStart(2, '0')
+  for (let t = 1; t <= jumlahHari; t++) {
+    const tanggal = `${tahun}-${blStr}-${String(t).padStart(2, '0')}`
+    const total = perTanggal.get(tanggal)
+    petak.push({
+      tanggal,
+      hari: t,
+      bulanIni: true,
+      aktif: Boolean(total),
+      km: total?.km ?? 0,
+      detik: total?.detik ?? 0,
+      kkal: total?.kkal ?? null,
+      jumlahSesi: total?.jumlahSesi ?? 0,
+    })
+  }
+
+  while (petak.length % 7 !== 0) {
+    petak.push({ tanggal: null, hari: null, bulanIni: false, aktif: false, km: 0, detik: 0, kkal: null, jumlahSesi: 0 })
+  }
+
+  return petak
+}
