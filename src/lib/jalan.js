@@ -89,3 +89,64 @@ export function akhirMinggu(iso) {
 export function dalamRentang(iso, dari, sampai) {
   return iso >= dari && iso <= sampai
 }
+
+/** Bulatkan ke satu desimal supaya penjumlahan pecahan tidak meninggalkan ekor float. */
+function bulatkanKm(n) {
+  return Math.round(n * 10) / 10
+}
+
+/**
+ * Jumlahkan sesi dalam satu hari.
+ * kkal bernilai null berarti Strava tidak menampilkannya; nilai itu dilewati.
+ * Bila SEMUA sesi tanpa kalori, hasilnya null (bukan 0) supaya tampilan bisa
+ * membedakan "belum ada data" dari "nol kalori".
+ */
+export function jumlahkanSesi(sesi = []) {
+  let km = 0
+  let detik = 0
+  let kkal = null
+  for (const s of sesi) {
+    km += Number(s.jarakKm) || 0
+    detik += Number(s.detik) || 0
+    if (s.kkal !== null && s.kkal !== undefined && Number.isFinite(Number(s.kkal))) {
+      kkal = (kkal ?? 0) + Number(s.kkal)
+    }
+  }
+  return { km: bulatkanKm(km), detik, kkal, jumlahSesi: sesi.length }
+}
+
+/** Ringkas seluruh hari di dalam rentang tanggal (batas ikut terhitung). */
+export function ringkasPeriode(riwayat = [], dari, sampai) {
+  let km = 0
+  let detik = 0
+  let kkal = null
+  let hariAktif = 0
+  let jumlahSesi = 0
+
+  for (const hari of riwayat) {
+    if (!dalamRentang(hari.tanggal, dari, sampai)) continue
+    const sesi = hari.sesi ?? []
+    if (sesi.length === 0) continue
+    const t = jumlahkanSesi(sesi)
+    km += t.km
+    detik += t.detik
+    if (t.kkal !== null) kkal = (kkal ?? 0) + t.kkal
+    hariAktif += 1
+    jumlahSesi += t.jumlahSesi
+  }
+
+  return { km: bulatkanKm(km), detik, kkal, hariAktif, jumlahSesi }
+}
+
+/** Ringkasan minggu (Senin–Minggu) yang memuat tanggal acuan. */
+export function ringkasMingguIni(riwayat = [], acuan = tanggalLokal()) {
+  return ringkasPeriode(riwayat, awalMinggu(acuan), akhirMinggu(acuan))
+}
+
+/** Ringkasan bulan kalender yang memuat tanggal acuan. */
+export function ringkasBulanIni(riwayat = [], acuan = tanggalLokal()) {
+  const [th, bl] = acuan.split('-')
+  const dari = `${th}-${bl}-01`
+  const sampai = `${th}-${bl}-31`
+  return ringkasPeriode(riwayat, dari, sampai)
+}

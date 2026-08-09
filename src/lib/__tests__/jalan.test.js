@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak,
   awalMinggu, akhirMinggu, dalamRentang, geserHari,
+  jumlahkanSesi, ringkasPeriode, ringkasMingguIni, ringkasBulanIni,
 } from '../jalan.js'
 
 afterEach(() => {
@@ -175,5 +176,85 @@ describe('dalamRentang', () => {
   it('di luar rentang', () => {
     expect(dalamRentang('2026-08-09', '2026-08-10', '2026-08-16')).toBe(false)
     expect(dalamRentang('2026-08-17', '2026-08-10', '2026-08-16')).toBe(false)
+  })
+})
+
+const contoh = [
+  { tanggal: '2026-08-03', sesi: [{ jarakKm: 4, detik: 2400, kkal: 300, catatan: '' }] },
+  { tanggal: '2026-08-10', sesi: [{ jarakKm: 5.2, detik: 2292, kkal: 410, catatan: 'pagi' }] },
+  {
+    tanggal: '2026-08-12',
+    sesi: [
+      { jarakKm: 3, detik: 1800, kkal: 200, catatan: 'pagi' },
+      { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'sore' },
+    ],
+  },
+]
+
+describe('jumlahkanSesi', () => {
+  it('satu hari dengan dua sesi dijumlahkan', () => {
+    expect(jumlahkanSesi(contoh[2].sesi)).toEqual({ km: 5, detik: 3000, kkal: 350, jumlahSesi: 2 })
+  })
+  it('array kosong → semuanya nol dan kalori null', () => {
+    expect(jumlahkanSesi([])).toEqual({ km: 0, detik: 0, kkal: null, jumlahSesi: 0 })
+  })
+  it('kkal null dilewati, tidak menghasilkan NaN', () => {
+    const sesi = [
+      { jarakKm: 3, detik: 1800, kkal: null, catatan: '' },
+      { jarakKm: 2, detik: 1200, kkal: 150, catatan: '' },
+    ]
+    expect(jumlahkanSesi(sesi).kkal).toBe(150)
+  })
+  it('semua kkal null → kkal tetap null, bukan nol', () => {
+    const sesi = [
+      { jarakKm: 3, detik: 1800, kkal: null, catatan: '' },
+      { jarakKm: 2, detik: 1200, kkal: null, catatan: '' },
+    ]
+    expect(jumlahkanSesi(sesi).kkal).toBe(null)
+  })
+})
+
+describe('ringkasPeriode', () => {
+  it('menjumlahkan seluruh hari di dalam rentang', () => {
+    const r = ringkasPeriode(contoh, '2026-08-10', '2026-08-16')
+    expect(r.km).toBe(10.2)
+    expect(r.detik).toBe(5292)
+    expect(r.kkal).toBe(760)
+    expect(r.hariAktif).toBe(2)
+    expect(r.jumlahSesi).toBe(3)
+  })
+  it('hari di luar rentang tidak ikut', () => {
+    const r = ringkasPeriode(contoh, '2026-08-10', '2026-08-16')
+    expect(r.km).not.toBe(14.2) // 4 km tanggal 03 tidak boleh masuk
+  })
+  it('rentang tanpa data → nol dan kalori null', () => {
+    const r = ringkasPeriode(contoh, '2026-09-01', '2026-09-07')
+    expect(r).toEqual({ km: 0, detik: 0, kkal: null, hariAktif: 0, jumlahSesi: 0 })
+  })
+  it('riwayat kosong tidak melempar error', () => {
+    expect(ringkasPeriode([], '2026-08-10', '2026-08-16').km).toBe(0)
+  })
+  it('pembulatan jarak tidak meninggalkan ekor desimal panjang', () => {
+    const data = [
+      { tanggal: '2026-08-10', sesi: [{ jarakKm: 0.1, detik: 60, kkal: 5, catatan: '' }] },
+      { tanggal: '2026-08-11', sesi: [{ jarakKm: 0.2, detik: 60, kkal: 5, catatan: '' }] },
+    ]
+    expect(ringkasPeriode(data, '2026-08-10', '2026-08-16').km).toBe(0.3)
+  })
+})
+
+describe('ringkasMingguIni & ringkasBulanIni', () => {
+  it('minggu yang memuat 2026-08-12 mencakup 10 dan 12, bukan 03', () => {
+    const r = ringkasMingguIni(contoh, '2026-08-12')
+    expect(r.hariAktif).toBe(2)
+    expect(r.km).toBe(10.2)
+  })
+  it('bulan Agustus mencakup ketiga hari', () => {
+    const r = ringkasBulanIni(contoh, '2026-08-12')
+    expect(r.hariAktif).toBe(3)
+    expect(r.km).toBe(14.2)
+  })
+  it('bulan lain tanpa data → nol', () => {
+    expect(ringkasBulanIni(contoh, '2026-07-15').hariAktif).toBe(0)
   })
 })
