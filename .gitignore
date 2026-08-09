@@ -10,6 +10,9 @@ kerangka/
 AGENTS.md
 OPEN-QUESTIONS.md
 
+# Acuan desain lokal (tangkapan layar Strava, sketsa) — jangan ikut repo publik
+.picture/
+
 # Artefak eksekutor lokal
 .opencode-exec.log
 .env
