@@ -23,6 +23,8 @@
       <p v-else class="text-sm text-muted">Belum ada catatan BB.</p>
     </div>
 
+    <RingkasanJalan />
+
     <div class="card">
       <h3 class="card-title">Riwayat Ukuran</h3>
       <div v-if="riwayatUkuran.length" class="ukuran-list">
@@ -45,6 +47,7 @@ import { computed } from 'vue'
 import { useProfileStore } from '../stores/profile'
 import { useTrackingStore } from '../stores/tracking'
 import FotoProgres from '../components/FotoProgres.vue'
+import RingkasanJalan from '../components/RingkasanJalan.vue'
 
 const profile = useProfileStore()
 const tracking = useTrackingStore()
