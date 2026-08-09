@@ -3,6 +3,7 @@ import {
   tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak,
   awalMinggu, akhirMinggu, dalamRentang, geserHari,
   jumlahkanSesi, ringkasPeriode, ringkasMingguIni, ringkasBulanIni,
+  streakMingguan,
 } from '../jalan.js'
 
 afterEach(() => {
@@ -256,5 +257,58 @@ describe('ringkasMingguIni & ringkasBulanIni', () => {
   })
   it('bulan lain tanpa data → nol', () => {
     expect(ringkasBulanIni(contoh, '2026-07-15').hariAktif).toBe(0)
+  })
+})
+
+describe('streakMingguan', () => {
+  const hariBerisi = (tanggal) => ({
+    tanggal,
+    sesi: [{ jarakKm: 3, detik: 1800, kkal: 200, catatan: '' }],
+  })
+
+  it('tiga minggu berturut-turut termasuk minggu ini → 3', () => {
+    const data = [
+      hariBerisi('2026-07-28'), // minggu 27 Jul
+      hariBerisi('2026-08-04'), // minggu 3 Ags
+      hariBerisi('2026-08-12'), // minggu 10 Ags (minggu acuan)
+    ]
+    expect(streakMingguan(data, '2026-08-12')).toBe(3)
+  })
+
+  it('MINGGU BERJALAN masih kosong TIDAK memutus streak', () => {
+    // Acuan di minggu 10 Ags yang belum ada sesi; dua minggu sebelumnya berisi.
+    const data = [hariBerisi('2026-07-28'), hariBerisi('2026-08-04')]
+    expect(streakMingguan(data, '2026-08-12')).toBe(2)
+  })
+
+  it('satu minggu kosong di tengah memutus hitungan', () => {
+    // Minggu 3 Ags kosong → streak berhenti di minggu 10 Ags saja.
+    const data = [hariBerisi('2026-07-28'), hariBerisi('2026-08-12')]
+    expect(streakMingguan(data, '2026-08-12')).toBe(1)
+  })
+
+  it('riwayat kosong → 0', () => {
+    expect(streakMingguan([], '2026-08-12')).toBe(0)
+  })
+
+  it('hanya minggu lampau yang jauh → 0', () => {
+    const data = [hariBerisi('2026-05-04')]
+    expect(streakMingguan(data, '2026-08-12')).toBe(0)
+  })
+
+  it('dua sesi di minggu yang sama tetap dihitung satu minggu', () => {
+    const data = [hariBerisi('2026-08-10'), hariBerisi('2026-08-12')]
+    expect(streakMingguan(data, '2026-08-12')).toBe(1)
+  })
+
+  it('hari Minggu ikut ke minggu yang benar', () => {
+    // 2026-08-16 adalah Minggu di minggu 10 Ags.
+    const data = [hariBerisi('2026-08-16')]
+    expect(streakMingguan(data, '2026-08-12')).toBe(1)
+  })
+
+  it('hari tanpa sesi (array kosong) tidak dihitung berisi', () => {
+    const data = [{ tanggal: '2026-08-12', sesi: [] }]
+    expect(streakMingguan(data, '2026-08-12')).toBe(0)
   })
 })

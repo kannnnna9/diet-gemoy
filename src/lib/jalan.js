@@ -150,3 +150,37 @@ export function ringkasBulanIni(riwayat = [], acuan = tanggalLokal()) {
   const sampai = `${th}-${bl}-31`
   return ringkasPeriode(riwayat, dari, sampai)
 }
+
+/**
+ * Jumlah minggu berturut-turut (Senin–Minggu) yang punya minimal satu sesi,
+ * dihitung mundur dari minggu acuan.
+ *
+ * Minggu berjalan yang masih kosong TIDAK memutus streak: hitungan lanjut dari
+ * minggu sebelumnya. Tanpa aturan ini angka akan terlihat jatuh ke nol setiap
+ * Senin pagi, padahal pengguna belum melewatkan apa pun.
+ *
+ * Batas 520 minggu (~10 tahun) mencegah perulangan tak berujung.
+ */
+export function streakMingguan(riwayat = [], acuan = tanggalLokal()) {
+  const mingguBerisi = new Set()
+  for (const hari of riwayat) {
+    if ((hari.sesi ?? []).length === 0) continue
+    mingguBerisi.add(awalMinggu(hari.tanggal))
+  }
+  if (mingguBerisi.size === 0) return 0
+
+  let kursor = awalMinggu(acuan)
+
+  // Minggu berjalan yang kosong dilewati sekali, bukan dianggap putus.
+  if (!mingguBerisi.has(kursor)) {
+    kursor = geserHari(kursor, -7)
+  }
+
+  let streak = 0
+  for (let i = 0; i < 520; i++) {
+    if (!mingguBerisi.has(kursor)) break
+    streak += 1
+    kursor = geserHari(kursor, -7)
+  }
+  return streak
+}
