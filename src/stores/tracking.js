@@ -15,6 +15,7 @@ export const useTrackingStore = defineStore('tracking', () => {
   // Cadangan reaktif riwayat BB & Ukuran per profil: key = pid()
   const riwayatBBMap = ref({})
   const riwayatUkuranMap = ref({})
+  const riwayatJalanMap = ref({})
 
   const keyFor = (tanggal) => `${pid()}:${tanggal}`
 
@@ -101,6 +102,58 @@ export const useTrackingStore = defineStore('tracking', () => {
     return r
   }
 
+  function ensureRiwayatJalan() {
+    const p = pid()
+    if (!(p in riwayatJalanMap.value)) {
+      riwayatJalanMap.value[p] = get(p, 'riwayatJalan', [])
+    }
+  }
+
+  function getRiwayatJalan() {
+    ensureRiwayatJalan()
+    return riwayatJalanMap.value[pid()]
+  }
+
+  // Tulis satu hari (array sesi) ke ref, localStorage, dan cloud sekaligus.
+  // Dipakai bersama oleh tambah, ganti, dan hapus supaya ketiganya tidak
+  // pernah lupa salah satu lapisan.
+  function simpanHariJalan(r, tanggal, sesi) {
+    const p = pid()
+    r.sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+    riwayatJalanMap.value = { ...riwayatJalanMap.value, [p]: r }
+    set(p, 'riwayatJalan', r)
+    set(p, `jalan:${tanggal}:ts`, new Date().toISOString())
+    push('jalan', tanggal, { sesi })
+    return r
+  }
+
+  function tambahJalan(tanggal, sesiBaru) {
+    ensureRiwayatJalan()
+    const p = pid()
+    const r = [...riwayatJalanMap.value[p]]
+    const idx = r.findIndex(e => e.tanggal === tanggal)
+    if (idx >= 0) {
+      r[idx] = { ...r[idx], sesi: [...r[idx].sesi, sesiBaru] }
+    } else {
+      r.push({ tanggal, sesi: [sesiBaru] })
+    }
+    const hari = r.find(e => e.tanggal === tanggal)
+    return simpanHariJalan(r, tanggal, hari.sesi)
+  }
+
+  function gantiSesiJalan(tanggal, indeks, sesiBaru) {
+    ensureRiwayatJalan()
+    const p = pid()
+    const r = [...riwayatJalanMap.value[p]]
+    const idx = r.findIndex(e => e.tanggal === tanggal)
+    if (idx < 0) return r
+    const sesi = [...r[idx].sesi]
+    if (indeks < 0 || indeks >= sesi.length) return r
+    sesi[indeks] = sesiBaru
+    r[idx] = { ...r[idx], sesi }
+    return simpanHariJalan(r, tanggal, sesi)
+  }
+
   // Terima hasil pull dari cloud, rekonsiliasi LWW vs timestamp lokal, tulis balik ke ref & localStorage.
   function terimaDariCloud(jenis, tanggal, payload, updated_at) {
     const p = pid()
@@ -164,10 +217,14 @@ export const useTrackingStore = defineStore('tracking', () => {
     setChecklistItem,
     ensureRiwayatBB,
     ensureRiwayatUkuran,
+    ensureRiwayatJalan,
     getRiwayatBB,
     tambahBB,
     getRiwayatUkuran,
     tambahUkuran,
+    getRiwayatJalan,
+    tambahJalan,
+    gantiSesiJalan,
     terimaDariCloud,
   }
 })

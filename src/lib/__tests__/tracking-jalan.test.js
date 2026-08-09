@@ -1,0 +1,120 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { setActivePinia, createPinia } from 'pinia'
+import { useTrackingStore } from '../../stores/tracking.js'
+import { useProfileStore } from '../../stores/profile.js'
+import { push } from '../sync.js'
+
+vi.mock('../sync.js', () => ({
+  pilihLww: vi.fn((lokal, cloud) => {
+    if (!lokal) return cloud
+    if (!cloud) return lokal
+    return new Date(cloud.updated_at) > new Date(lokal.updated_at) ? cloud : lokal
+  }),
+  push: vi.fn(),
+  initSync: vi.fn(),
+  pullMine: vi.fn(),
+  pullPartner: vi.fn(),
+}))
+
+const ls = {}
+globalThis.localStorage = {
+  getItem: (key) => ls[key] ?? null,
+  setItem: (key, val) => { ls[key] = String(val) },
+  removeItem: (key) => { delete ls[key] },
+  clear: () => { Object.keys(ls).forEach(k => delete ls[k]) },
+}
+
+beforeEach(() => {
+  Object.keys(ls).forEach(k => delete ls[k])
+  ls['dg:_global:profilAktif'] = 'paypey'
+  vi.resetAllMocks()
+  setActivePinia(createPinia())
+})
+
+const sesiContoh = { jarakKm: 5.2, detik: 2292, kkal: 410, catatan: 'pagi' }
+
+describe('tambahJalan', () => {
+  it('membuat entri baru pada tanggal yang diberikan', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    const r = t.getRiwayatJalan()
+    expect(r).toHaveLength(1)
+    expect(r[0].tanggal).toBe('2026-08-09')
+    expect(r[0].sesi).toHaveLength(1)
+    expect(r[0].sesi[0]).toEqual(sesiContoh)
+  })
+
+  it('sesi kedua di tanggal yang sama DITAMBAHKAN, bukan menimpa', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    t.tambahJalan('2026-08-09', { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'sore' })
+    const r = t.getRiwayatJalan()
+    expect(r).toHaveLength(1)
+    expect(r[0].sesi).toHaveLength(2)
+    expect(r[0].sesi[1].catatan).toBe('sore')
+  })
+
+  it('array tetap urut tanggal meski dimasukkan acak', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-12', sesiContoh)
+    t.tambahJalan('2026-08-03', sesiContoh)
+    t.tambahJalan('2026-08-10', sesiContoh)
+    expect(t.getRiwayatJalan().map(e => e.tanggal))
+      .toEqual(['2026-08-03', '2026-08-10', '2026-08-12'])
+  })
+
+  it('mendorong seluruh sesi hari itu ke cloud', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    expect(push).toHaveBeenCalledWith('jalan', '2026-08-09', { sesi: [sesiContoh] })
+  })
+
+  it('menulis stempel waktu per hari untuk LWW', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    expect(ls['dg:paypey:jalan:2026-08-09:ts']).toBeTruthy()
+  })
+
+  it('kalori null tersimpan apa adanya', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', { jarakKm: 3, detik: 1800, kkal: null, catatan: '' })
+    expect(t.getRiwayatJalan()[0].sesi[0].kkal).toBe(null)
+  })
+})
+
+describe('gantiSesiJalan', () => {
+  it('mengganti sesi pada indeks yang ditunjuk saja', () => {
+    const t = useTrackingStore()
+    t.tambahJalan('2026-08-09', sesiContoh)
+    t.tambahJalan('2026-08-09', { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'sore' })
+    t.gantiSesiJalan('2026-08-09', 0, { jarakKm: 9, detik: 3600, kkal: 700, catatan: 'diperbaiki' })
+    const sesi = t.getRiwayatJalan()[0].sesi
+    expect(sesi).toHaveLength(2)
+    expect(sesi[0].jarakKm).toBe(9)
+    expect(sesi[1].catatan).toBe('sore')
+  })
+
+  it('tanggal yang tidak ada tidak melempar error', () => {
+    const t = useTrackingStore()
+    expect(() => t.gantiSesiJalan('2026-08-09', 0, sesiContoh)).not.toThrow()
+  })
+})
+
+describe('pemisahan profil', () => {
+  it('data profil lain tidak ikut terbaca', () => {
+    const profile = useProfileStore()
+    const t = useTrackingStore()
+
+    t.tambahJalan('2026-08-09', sesiContoh)
+    expect(t.getRiwayatJalan()).toHaveLength(1)
+
+    profile.gantiProfil('ffazeyall')
+    expect(t.getRiwayatJalan()).toEqual([])
+
+    t.tambahJalan('2026-08-09', { jarakKm: 1, detik: 600, kkal: 80, catatan: '' })
+    expect(t.getRiwayatJalan()[0].sesi[0].jarakKm).toBe(1)
+
+    profile.gantiProfil('paypey')
+    expect(t.getRiwayatJalan()[0].sesi[0].jarakKm).toBe(5.2)
+  })
+})
