@@ -27,6 +27,8 @@
         <span>
           {{ formatJarak(s.jarakKm) }} km · {{ formatDurasi(s.detik) }}
           <template v-if="s.kkal !== null"> · {{ s.kkal }} kkal</template>
+          · {{ formatLangkah(s.langkah ?? null) }} langkah
+          · {{ formatPace(s.detik, s.jarakKm) ?? '—' }}
         </span>
         <button class="btn-hapus" @click="mintaHapus(i)">Hapus</button>
       </div>
@@ -78,7 +80,8 @@ import { formatTanggalId } from '../data/program'
 import DialogKonfirmasi from './DialogKonfirmasi.vue'
 import {
   tanggalLokal, petakKalender, ringkasMingguIni, ringkasBulanIni,
-  streakMingguan, formatDurasi, formatJarak, namaBulanPanjang, NAMA_HARI,
+  streakMingguan, formatDurasi, formatJarak, formatPace, formatLangkah,
+  namaBulanPanjang, NAMA_HARI,
 } from '../lib/jalan'
 
 const tracking = useTrackingStore()
