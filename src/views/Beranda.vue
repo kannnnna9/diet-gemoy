@@ -32,6 +32,26 @@
         {{ formatJarak(jalanHariIni.km) }} km · {{ formatDurasi(jalanHariIni.detik) }}
         <template v-if="jalanHariIni.kkal !== null"> · {{ jalanHariIni.kkal }} kkal terbakar</template>
       </p>
+      <div
+        class="langkah-progress"
+        role="progressbar"
+        :aria-valuenow="jalanHariIni.langkah"
+        :aria-valuemax="targetLangkah"
+        aria-valuemin="0"
+        :aria-label="`Langkah: ${formatLangkah(jalanHariIni.langkah)} dari ${formatLangkah(targetLangkah)}`"
+      >
+        <div class="bar-track">
+          <div
+            class="bar-fill"
+            :class="{ capai: persenLangkah >= 100 }"
+            :style="{ width: persenLangkah + '%' }"
+          ></div>
+        </div>
+        <p class="bar-label">
+          {{ formatLangkah(jalanHariIni.langkah) }} / {{ formatLangkah(targetLangkah) }} langkah
+          ({{ persenLangkah }}%)
+        </p>
+      </div>
     </div>
 
     <div v-if="jadwalHari" class="card">
@@ -73,8 +93,8 @@
 import { computed } from 'vue'
 import { useProfileStore } from '../stores/profile'
 import { useTrackingStore } from '../stores/tracking'
-import { getProfil, getFaseAktif, getJadwalHari, getHariIni, getProgram } from '../data/program'
-import { tanggalLokal, jumlahkanSesi, formatDurasi, formatJarak } from '../lib/jalan'
+import { getProfil, getFaseAktif, getJadwalHari, getHariIni, getProgram, getTargetHarian } from '../data/program'
+import { tanggalLokal, jumlahkanSesi, formatDurasi, formatJarak, formatLangkah } from '../lib/jalan'
 import ChecklistHari from '../components/ChecklistHari.vue'
 import StarterCard from '../components/StarterCard.vue'
 import ReminderSekarang from '../components/ReminderSekarang.vue'
@@ -112,6 +132,13 @@ const jalanHariIni = computed(() => {
   const hari = tracking.getRiwayatJalan().find(e => e.tanggal === tanggalLokal())
   if (!hari || hari.sesi.length === 0) return null
   return jumlahkanSesi(hari.sesi)
+})
+
+const targetLangkah = computed(() => getTargetHarian(profile.profilAktif))
+const persenLangkah = computed(() => {
+  if (!jalanHariIni.value) return 0
+  const persen = Math.round((jalanHariIni.value.langkah / targetLangkah.value) * 100)
+  return Math.min(100, Math.max(0, persen))
 })
 </script>
 
@@ -213,5 +240,29 @@ const jalanHariIni = computed(() => {
   background: var(--warn-bg);
   border-radius: var(--r-sm);
   border: 1px solid var(--warn-line);
+}
+.langkah-progress {
+  margin-top: 10px;
+}
+.bar-track {
+  height: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-sm);
+  transition: width .3s ease;
+}
+.bar-fill.capai {
+  background: var(--primary);
+}
+.bar-label {
+  margin-top: 6px;
+  font-size: .75rem;
+  color: var(--text-muted);
 }
 </style>
