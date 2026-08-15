@@ -55,7 +55,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useTrackingStore } from '../stores/tracking'
-import { tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak, formatLangkah, geserHari } from '../lib/jalan'
+import { tanggalLokal, uraiJarak, uraiLangkah, keDetik, formatDurasi, formatJarak, formatLangkah, geserHari } from '../lib/jalan'
 import DialogKonfirmasi from './DialogKonfirmasi.vue'
 
 const tracking = useTrackingStore()
@@ -128,6 +128,12 @@ function simpan() {
     return
   }
 
+  const langkahNum = uraiLangkah(langkah.value)
+  if (langkahNum === null) {
+    galat.value = 'Langkah wajib diisi (bilangan bulat, minimal 1).'
+    return
+  }
+
   // Pagar salah ketik: bukan penolakan, hanya satu ketukan tambahan supaya
   // kelebihan satu digit tidak diam-diam mengacaukan rata-rata sebulan.
   if (km > 50) {
@@ -138,12 +144,6 @@ function simpan() {
   if (detik > 8 * 3600) {
     pesanKonfirmasi.value = `Yakin durasinya ${formatDurasi(detik)}? Cek lagi kalau kelebihan satu angka.`
     perluKonfirmasi.value = true
-    return
-  }
-
-  const langkahNum = Number(String(langkah.value).replace(/\./g, ''))
-  if (!langkah.value || !Number.isInteger(langkahNum) || langkahNum < 1) {
-    galat.value = 'Langkah wajib diisi (bilangan bulat).'
     return
   }
   if (langkahNum > 100000) {
@@ -163,7 +163,7 @@ function lanjutSimpan() {
     detik: keDetik(jam.value, menit.value),
     kkal: kkal.value === '' ? null : Number(kkal.value),
     catatan: catatan.value.trim(),
-    langkah: Math.round(Number(String(langkah.value).replace(/\./g, ''))),
+    langkah: uraiLangkah(langkah.value),
   }
 
   if (modeGanti.value !== null) {
