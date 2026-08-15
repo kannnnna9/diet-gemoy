@@ -544,5 +544,8 @@
       { "id": "tidur", "label": "Tidur", "jam": "22:30", "ulang": "harian", "catatan": "Target 22.00–23.00." },
       { "id": "timbang-sabtu", "label": "Timbang + cm/foto bulanan", "jam": "06:30", "ulang": "harian-libur", "catatan": "Sabtu pagi 1×/minggu. Cm+foto 1×/bulan." }
     ]
+  },
+  "aturanLangkah": {
+    "targetHarian": 10000
   }
 }

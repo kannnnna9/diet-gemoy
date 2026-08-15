@@ -60,3 +60,25 @@ export function formatTanggalId(iso) {
   const [y, m, d] = iso.split('-')
   return `${parseInt(d, 10)} ${BULAN_ID[parseInt(m, 10) - 1]} ${y}`
 }
+
+/**
+ * Target langkah harian untuk profil tertentu.
+ *
+ * Mendukung dua bentuk di program.json:
+ *   { aturanLangkah: { targetHarian: 10000 } }            → flat, sama untuk semua
+ *   { aturanLangkah: { paypey: { targetHarian: 12000 },   → per-profil
+ *                      ffazeyall: { targetHarian: 8000 } } }
+ *
+ * Bila aturanLangkah absen atau profil tidak terdaftar, kembalikan 10000
+ * (default WHO). Tidak melempar error — helper ini untuk tampilan info,
+ * bukan logika kritikal.
+ */
+export function getTargetHarian(profilId) {
+  const a = programData.aturanLangkah
+  if (!a) return 10000
+  if (typeof a.targetHarian === 'number') return a.targetHarian
+  if (a[profilId] && typeof a[profilId].targetHarian === 'number') {
+    return a[profilId].targetHarian
+  }
+  return 10000
+}
