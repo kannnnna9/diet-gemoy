@@ -2,6 +2,30 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) & [SemVer](https://semver.org/).
 
+## [1.7.0] — 2026-08-15
+
+### Ditambahkan
+- **Field langkah di Catat Jalan**: tiap sesi jalan wajib isi jumlah langkah
+  (bilangan bulat, menerima titik ribuan). Langkah dipakai sebagai progress
+  harian terhadap target 10.000 di Beranda.
+- **Pace `mm:ss/km` di detail sesi** pada halaman Progres. Pace dihitung
+  dari durasi ÷ jarak — angka yang sudah ada — sehingga tampil untuk SEMUA
+  sesi termasuk yang dicatat sebelum fitur ini.
+- **Progress bar langkah** di kartu "Jalan hari ini" Beranda. Info biasa
+  (tidak masuk checklist, tidak ada pengingat). Persen di-cap 100, warna
+  tema profil saat capai target.
+
+### Catatan
+- Sesi jalan lama (sebelum v1.7.0) tidak punya angka langkah; tampil "—"
+  di detail dan `0` di summary. Pace tetap tampil.
+- Target 10.000 disimpan di `content/program.json` pada
+  `aturanLangkah.targetHarian`. Helper `getTargetHarian(profilId)`
+  mendukung bentuk flat dan per-profil untuk evolusi masa depan tanpa
+  migrasi data.
+- **Tidak ada migrasi Supabase** — field `langkah` masuk ke payload jsonb
+  yang sudah ada. **Tidak ada migrasi localStorage** — sesi lama tetap
+  valid lewat `?? 0` dan tampil "—".
+
 ## [1.6.0] — 2026-08-09
 
 ### Ditambahkan
