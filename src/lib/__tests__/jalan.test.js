@@ -196,10 +196,10 @@ const contoh = [
 
 describe('jumlahkanSesi', () => {
   it('satu hari dengan dua sesi dijumlahkan', () => {
-    expect(jumlahkanSesi(contoh[2].sesi)).toEqual({ km: 5, detik: 3000, kkal: 350, jumlahSesi: 2 })
+    expect(jumlahkanSesi(contoh[2].sesi)).toEqual({ km: 5, detik: 3000, kkal: 350, langkah: 0, jumlahSesi: 2 })
   })
   it('array kosong → semuanya nol dan kalori null', () => {
-    expect(jumlahkanSesi([])).toEqual({ km: 0, detik: 0, kkal: null, jumlahSesi: 0 })
+    expect(jumlahkanSesi([])).toEqual({ km: 0, detik: 0, kkal: null, langkah: 0, jumlahSesi: 0 })
   })
   it('kkal null dilewati, tidak menghasilkan NaN', () => {
     const sesi = [
@@ -214,6 +214,28 @@ describe('jumlahkanSesi', () => {
       { jarakKm: 2, detik: 1200, kkal: null, catatan: '' },
     ]
     expect(jumlahkanSesi(sesi).kkal).toBe(null)
+  })
+  it('dua sesi dengan langkah → jumlahkan', () => {
+    const sesi = [
+      { jarakKm: 3, detik: 1800, kkal: 200, catatan: 'pagi', langkah: 3000 },
+      { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'sore', langkah: 2000 },
+    ]
+    expect(jumlahkanSesi(sesi)).toEqual({
+      km: 5, detik: 3000, kkal: 350, langkah: 5000, jumlahSesi: 2
+    })
+  })
+  it('sesi lama tanpa langkah → langkah 0 (bukan NaN)', () => {
+    const sesi = [
+      { jarakKm: 3, detik: 1800, kkal: 200, catatan: 'pagi' },
+    ]
+    expect(jumlahkanSesi(sesi).langkah).toBe(0)
+  })
+  it('campuran sesi tua & baru — langkah hanya dari yang punya', () => {
+    const sesi = [
+      { jarakKm: 3, detik: 1800, kkal: 200, catatan: 'lama' },
+      { jarakKm: 2, detik: 1200, kkal: 150, catatan: 'baru', langkah: 2000 },
+    ]
+    expect(jumlahkanSesi(sesi).langkah).toBe(2000)
   })
 })
 
@@ -232,7 +254,7 @@ describe('ringkasPeriode', () => {
   })
   it('rentang tanpa data → nol dan kalori null', () => {
     const r = ringkasPeriode(contoh, '2026-09-01', '2026-09-07')
-    expect(r).toEqual({ km: 0, detik: 0, kkal: null, hariAktif: 0, jumlahSesi: 0 })
+    expect(r).toEqual({ km: 0, detik: 0, kkal: null, langkah: 0, hariAktif: 0, jumlahSesi: 0 })
   })
   it('riwayat kosong tidak melempar error', () => {
     expect(ringkasPeriode([], '2026-08-10', '2026-08-16').km).toBe(0)

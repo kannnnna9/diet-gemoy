@@ -105,14 +105,16 @@ export function jumlahkanSesi(sesi = []) {
   let km = 0
   let detik = 0
   let kkal = null
+  let langkah = 0
   for (const s of sesi) {
     km += Number(s.jarakKm) || 0
     detik += Number(s.detik) || 0
+    langkah += Number(s.langkah ?? 0) || 0
     if (s.kkal !== null && s.kkal !== undefined && Number.isFinite(Number(s.kkal))) {
       kkal = (kkal ?? 0) + Number(s.kkal)
     }
   }
-  return { km: bulatkanKm(km), detik, kkal, jumlahSesi: sesi.length }
+  return { km: bulatkanKm(km), detik, kkal, langkah, jumlahSesi: sesi.length }
 }
 
 /** Ringkas seluruh hari di dalam rentang tanggal (batas ikut terhitung). */
@@ -120,6 +122,7 @@ export function ringkasPeriode(riwayat = [], dari, sampai) {
   let km = 0
   let detik = 0
   let kkal = null
+  let langkah = 0
   let hariAktif = 0
   let jumlahSesi = 0
 
@@ -130,12 +133,13 @@ export function ringkasPeriode(riwayat = [], dari, sampai) {
     const t = jumlahkanSesi(sesi)
     km += t.km
     detik += t.detik
+    langkah += t.langkah
     if (t.kkal !== null) kkal = (kkal ?? 0) + t.kkal
     hariAktif += 1
     jumlahSesi += t.jumlahSesi
   }
 
-  return { km: bulatkanKm(km), detik, kkal, hariAktif, jumlahSesi }
+  return { km: bulatkanKm(km), detik, kkal, langkah, hariAktif, jumlahSesi }
 }
 
 /** Ringkasan minggu (Senin–Minggu) yang memuat tanggal acuan. */
@@ -210,7 +214,7 @@ export function petakKalender(riwayat = [], tahun, bulan) {
   const petak = []
 
   for (let i = 0; i < kosongDepan; i++) {
-    petak.push({ tanggal: null, hari: null, bulanIni: false, aktif: false, km: 0, detik: 0, kkal: null, jumlahSesi: 0 })
+    petak.push({ tanggal: null, hari: null, bulanIni: false, aktif: false, km: 0, detik: 0, kkal: null, langkah: 0, jumlahSesi: 0 })
   }
 
   const blStr = String(bulan).padStart(2, '0')
@@ -225,12 +229,13 @@ export function petakKalender(riwayat = [], tahun, bulan) {
       km: total?.km ?? 0,
       detik: total?.detik ?? 0,
       kkal: total?.kkal ?? null,
+      langkah: total?.langkah ?? 0,
       jumlahSesi: total?.jumlahSesi ?? 0,
     })
   }
 
   while (petak.length % 7 !== 0) {
-    petak.push({ tanggal: null, hari: null, bulanIni: false, aktif: false, km: 0, detik: 0, kkal: null, jumlahSesi: 0 })
+    petak.push({ tanggal: null, hari: null, bulanIni: false, aktif: false, km: 0, detik: 0, kkal: null, langkah: 0, jumlahSesi: 0 })
   }
 
   return petak
