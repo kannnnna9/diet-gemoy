@@ -241,6 +241,35 @@ const BULAN_PANJANG = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ]
 
+/**
+ * Pace per kilometer dalam format mm:ss/km (standar Strava/Garmin).
+ *
+ * Mengembalikan null bila jarak atau durasi nol — angka tersebut tidak
+ * bermakna untuk pace dan UI menampilkan "—".
+ */
+export function formatPace(detik, jarakKm) {
+  const d = Number(detik)
+  const km = Number(jarakKm)
+  if (!Number.isFinite(d) || !Number.isFinite(km) || d <= 0 || km <= 0) return null
+  const detikPerKm = d / km
+  const menit = Math.floor(detikPerKm / 60)
+  const sisa = Math.floor(detikPerKm % 60)
+  return `${menit}:${String(sisa).padStart(2, '0')}/km`
+}
+
+/**
+ * Format bilangan bulat dengan pemisah ribuan titik (Indonesia).
+ *
+ * null/undefined → "—" (membedakan "belum ada data" dari "nol langkah").
+ * Input tidak valid → "0" (bukan "—"), supaya ringkasan tidak menggantung.
+ */
+export function formatLangkah(angka) {
+  if (angka === null || angka === undefined) return '—'
+  const n = Number(angka)
+  if (!Number.isFinite(n)) return '0'
+  return Math.round(n).toLocaleString('id-ID')
+}
+
 /** Nama bulan lengkap untuk judul kalender. Argumen 1–12, bukan indeks. */
 export function namaBulanPanjang(bulan) {
   return BULAN_PANJANG[bulan - 1] ?? ''

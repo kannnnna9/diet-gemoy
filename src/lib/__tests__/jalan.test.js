@@ -5,7 +5,7 @@ import {
   jumlahkanSesi, ringkasPeriode, ringkasMingguIni, ringkasBulanIni,
   streakMingguan,
   petakKalender, NAMA_HARI,
-  namaBulanPanjang,
+  namaBulanPanjang, formatPace, formatLangkah,
 } from '../jalan.js'
 
 afterEach(() => {
@@ -404,5 +404,43 @@ describe('namaBulanPanjang', () => {
   })
   it('bulan 12 → Desember', () => {
     expect(namaBulanPanjang(12)).toBe('Desember')
+  })
+})
+
+describe('formatPace', () => {
+  it('durasi & jarak wajar → "mm:ss/km"', () => {
+    expect(formatPace(2292, 5.2)).toBe('7:20/km')   // 440,77 d/km = 7m 20d
+  })
+  it('durasi panjang & jarak pendek → pace tinggi', () => {
+    expect(formatPace(3870, 5.2)).toBe('12:24/km') // 744 d/km = 12m 24d
+  })
+  it('detik 0 → null (tidak ada pace)', () => {
+    expect(formatPace(0, 5.2)).toBe(null)
+  })
+  it('jarak 0 → null (pembagian nol)', () => {
+    expect(formatPace(3870, 0)).toBe(null)
+  })
+  it('pace sangat lambat tetap valid', () => {
+    expect(formatPace(1, 1)).toBe('0:01/km')
+  })
+})
+
+describe('formatLangkah', () => {
+  it('ribuan ditandai titik (Indonesia)', () => {
+    expect(formatLangkah(6500)).toBe('6.500')
+  })
+  it('10rb exact → "10.000"', () => {
+    expect(formatLangkah(10000)).toBe('10.000')
+  })
+  it('nol → "0"', () => {
+    expect(formatLangkah(0)).toBe('0')
+  })
+  it('null/undefined → "—"', () => {
+    expect(formatLangkah(null)).toBe('—')
+    expect(formatLangkah(undefined)).toBe('—')
+  })
+  it('input tidak valid → "0"', () => {
+    expect(formatLangkah('abc')).toBe('0')
+    expect(formatLangkah(NaN)).toBe('0')
   })
 })
