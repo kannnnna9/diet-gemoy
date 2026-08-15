@@ -8,7 +8,10 @@
     <div v-if="sesiHariIni.length" class="sudah-ada">
       <p class="text-sm text-muted">Sudah tercatat di tanggal ini:</p>
       <div v-for="(s, i) in sesiHariIni" :key="i" class="sesi-baris">
-        <span>{{ formatJarak(s.jarakKm) }} km · {{ formatDurasi(s.detik) }}</span>
+        <span>
+          {{ formatJarak(s.jarakKm) }} km · {{ formatDurasi(s.detik) }}
+          · {{ formatLangkah(s.langkah ?? null) }} langkah
+        </span>
         <button class="btn-kecil" @click="siapkanGanti(i)">Ganti</button>
       </div>
     </div>
@@ -21,6 +24,9 @@
       <input v-model="jam" type="number" min="0" class="input" placeholder="jam" />
       <input v-model="menit" type="number" min="0" max="59" class="input" placeholder="menit" />
     </div>
+
+    <label class="label" for="jalan-langkah">Langkah (bulat, wajib)</label>
+    <input id="jalan-langkah" v-model="langkah" type="text" inputmode="numeric" class="input" placeholder="6.500" />
 
     <label class="label" for="jalan-kkal">Kalori (boleh kosong)</label>
     <input id="jalan-kkal" v-model="kkal" type="number" min="0" class="input" placeholder="410" />
@@ -49,7 +55,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useTrackingStore } from '../stores/tracking'
-import { tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak, geserHari } from '../lib/jalan'
+import { tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak, formatLangkah, geserHari } from '../lib/jalan'
 import DialogKonfirmasi from './DialogKonfirmasi.vue'
 
 const tracking = useTrackingStore()
@@ -60,6 +66,7 @@ const jarak = ref('')
 const jam = ref('')
 const menit = ref('')
 const kkal = ref('')
+const langkah = ref('')
 const catatan = ref('')
 const galat = ref('')
 const perluKonfirmasi = ref(false)
@@ -77,6 +84,7 @@ function siapkanGanti(i) {
   jam.value = Math.floor(s.detik / 3600) || ''
   menit.value = Math.floor((s.detik % 3600) / 60) || ''
   kkal.value = s.kkal ?? ''
+  langkah.value = s.langkah != null ? formatLangkah(s.langkah) : ''
   catatan.value = s.catatan ?? ''
   modeGanti.value = i
   galat.value = ''
@@ -92,6 +100,7 @@ function kosongkanAngka() {
   jam.value = ''
   menit.value = ''
   kkal.value = ''
+  langkah.value = ''
   catatan.value = ''
 }
 
@@ -132,6 +141,17 @@ function simpan() {
     return
   }
 
+  const langkahNum = Number(String(langkah.value).replace(/\./g, ''))
+  if (!langkah.value || !Number.isInteger(langkahNum) || langkahNum < 1) {
+    galat.value = 'Langkah wajib diisi (bilangan bulat).'
+    return
+  }
+  if (langkahNum > 100000) {
+    pesanKonfirmasi.value = `Yakin langkahnya ${formatLangkah(langkahNum)}? Cek lagi kalau kelebihan satu angka.`
+    perluKonfirmasi.value = true
+    return
+  }
+
   lanjutSimpan()
 }
 
@@ -143,6 +163,7 @@ function lanjutSimpan() {
     detik: keDetik(jam.value, menit.value),
     kkal: kkal.value === '' ? null : Number(kkal.value),
     catatan: catatan.value.trim(),
+    langkah: Math.round(Number(String(langkah.value).replace(/\./g, ''))),
   }
 
   if (modeGanti.value !== null) {
