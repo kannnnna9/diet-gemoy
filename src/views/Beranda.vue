@@ -35,7 +35,7 @@
       <div
         class="langkah-progress"
         role="progressbar"
-        :aria-valuenow="jalanHariIni.langkah"
+        :aria-valuenow="langkahAria"
         :aria-valuemax="targetLangkah"
         aria-valuemin="0"
         :aria-label="`Langkah: ${formatLangkah(jalanHariIni.langkah)} dari ${formatLangkah(targetLangkah)}`"
@@ -140,6 +140,10 @@ const persenLangkah = computed(() => {
   const persen = Math.round((jalanHariIni.value.langkah / targetLangkah.value) * 100)
   return Math.min(100, Math.max(0, persen))
 })
+// aria-valuenow wajib <= aria-valuemax; cap supaya 15.000/10.000 tetap di rentang sah.
+const langkahAria = computed(() =>
+  jalanHariIni.value ? Math.min(jalanHariIni.value.langkah, targetLangkah.value) : 0
+)
 </script>
 
 <style scoped>

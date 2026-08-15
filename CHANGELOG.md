@@ -8,7 +8,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/) & [SemVer](http
 - **Field langkah di Catat Jalan**: tiap sesi jalan wajib isi jumlah langkah
   (bilangan bulat, menerima titik ribuan). Langkah dipakai sebagai progress
   harian terhadap target 10.000 di Beranda.
-- **Pace `mm:ss/km` di detail sesi** pada halaman Progres. Pace dihitung
+- **Pace `m:ss/km` di detail sesi** pada halaman Progres. Pace dihitung
   dari durasi ÷ jarak — angka yang sudah ada — sehingga tampil untuk SEMUA
   sesi termasuk yang dicatat sebelum fitur ini.
 - **Progress bar langkah** di kartu "Jalan hari ini" Beranda. Info biasa
