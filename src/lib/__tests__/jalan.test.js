@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
-  tanggalLokal, uraiJarak, keDetik, formatDurasi, formatJarak,
+  tanggalLokal, uraiJarak, uraiLangkah, keDetik, formatDurasi, formatJarak,
   awalMinggu, akhirMinggu, dalamRentang, geserHari,
   jumlahkanSesi, ringkasPeriode, ringkasMingguIni, ringkasBulanIni,
   streakMingguan,
@@ -72,6 +72,40 @@ describe('uraiJarak', () => {
   })
   it('angka yang sudah bertipe number diteruskan', () => {
     expect(uraiJarak(5.2)).toBe(5.2)
+  })
+})
+
+describe('uraiLangkah', () => {
+  // Satu case per baris tabel kontrak di spec — jangan digabung, tiap baris
+  // mengikat satu perilaku yang berbeda. Penguncian eksplisit ini yang mencegah
+  // bug v1.7.0 (langkah kosong lolos lewat dialog konfirmasi) balik lagi.
+  it('kosong → null', () => {
+    expect(uraiLangkah('')).toBe(null)
+  })
+  it('spasi-putih → null', () => {
+    expect(uraiLangkah('   ')).toBe(null)
+  })
+  it('titik pemisah ribuan dibuang (6.500 → 6500)', () => {
+    expect(uraiLangkah('6.500')).toBe(6500)
+  })
+  it('angka bulat tanpa pemisah → diterima', () => {
+    expect(uraiLangkah('6500')).toBe(6500)
+  })
+  it('nol → null (nol langkah bukan sesi jalan)', () => {
+    expect(uraiLangkah('0')).toBe(null)
+  })
+  it('negatif → null', () => {
+    expect(uraiLangkah('-5')).toBe(null)
+  })
+  it('koma ditolak, bukan ditebak (6,5 → null)', () => {
+    expect(uraiLangkah('6,5')).toBe(null)
+  })
+  it('teks non-angka → null', () => {
+    expect(uraiLangkah('abc')).toBe(null)
+  })
+  it('null/undefined → null tanpa melempar error', () => {
+    expect(uraiLangkah(null)).toBe(null)
+    expect(uraiLangkah(undefined)).toBe(null)
   })
 })
 
