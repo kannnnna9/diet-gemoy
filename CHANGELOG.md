@@ -2,6 +2,26 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) & [SemVer](https://semver.org/).
 
+## [1.7.1] — 2026-08-15
+
+### Diperbaiki
+- **Validasi langkah wajib bisa dilewati lewat dialog konfirmasi jarak/durasi.**
+  Di v1.7.0, blok "langkah wajib" ada setelah pagar salah-ketik jarak (`> 50 km`)
+  dan durasi (`> 8 jam`) — pagar itu `return` lebih dulu menampilkan dialog
+  konfirmasi. Tombol konfirmasi terhubung ke `lanjutSimpan` yang tidak
+  memvalidasi apa pun, sehingga mengisi jarak `60`, meninggalkan field langkah
+  kosong, lalu menekan konfirmasi menghasilkan sesi tersimpan dengan
+  `langkah: 0`. Field teks non-angka (`abc`) menghasilkan `NaN` → `null` di
+  localStorage & payload jsonb Supabase. Sekarang langkah diperiksa lebih awal
+  lewat `uraiLangkah` — bila null, galat muncul sebelum ada dialog konfirmasi
+  apa pun. Test regresi 9 case dikunci di `jalan.test.js`.
+- **`aria-valuenow` di progress bar Beranda di-cap ke target.** Sebelumnya
+  memakai angka mentah, sehingga 15.000 langkah dari target 10.000
+  menghasilkan `valuenow > valuemax` (di luar rentang ARIA yang sah).
+- **Koreksi penyebutan format pace di CHANGELOG v1.7.0:** `mm:ss/km` →
+  `m:ss/km` (menit tanpa nol depan, sama seperti Strava). Perilaku kode
+  sebenarnya benar; hanya dokumen yang salah sebut.
+
 ## [1.7.0] — 2026-08-15
 
 ### Ditambahkan
