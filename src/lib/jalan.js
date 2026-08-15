@@ -26,6 +26,26 @@ export function uraiJarak(nilai) {
   return angka
 }
 
+/**
+ * Langkah dari input pengguna jadi bilangan bulat >= 1.
+ *
+ * Titik dibaca sebagai pemisah ribuan (konvensi Indonesia: "6.500" = 6500),
+ * bukan desimal — beda dengan uraiJarak yang justru memakai koma sebagai desimal.
+ * Koma ditolak mentah-mentah: tebak "6,5" jadi 65 atau 6500 hanya menambah
+ * kebingungan, lebih baik minta pengguna menulis ulang. Nol bukan sesi jalan.
+ * Tidak melempar error apa pun; null bila input tidak sah atau kosong.
+ */
+export function uraiLangkah(teks) {
+  if (teks === null || teks === undefined) return null
+  const bersih = String(teks).trim().replace(/\./g, '')
+  if (bersih === '') return null
+  // /^\d+$/ menolak koma, minus, spasi dalam, dan teks non-angka sekaligus.
+  if (!/^\d+$/.test(bersih)) return null
+  const n = Number(bersih)
+  if (!Number.isFinite(n) || n < 1) return null
+  return n
+}
+
 /** Jam + menit dari dua kolom input menjadi detik. */
 export function keDetik(jam, menit) {
   const j = Number(jam) || 0
