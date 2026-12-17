@@ -17,9 +17,15 @@
       </button>
     </div>
 
-    <div class="kartu-media">
+    <div class="kartu-media" :class="{ 'kartu-media--video': videoAktif }">
+      <PeragaVideo
+        v-if="videoAktif"
+        :id="gerakan.id"
+        :nama="gerakan.nama"
+        @tak-ada="videoAktif = false"
+      />
       <PeragaGerak
-        v-if="animasiAktif"
+        v-else-if="animasiAktif"
         :id="gerakan.id"
         @tak-ada="animasiAktif = false"
       />
@@ -48,6 +54,7 @@ import { useProfileStore } from '../stores/profile'
 import { getProgram, getGerakan } from '../data/program'
 import DetailGerakan from './DetailGerakan.vue'
 import PeragaGerak from './PeragaGerak.vue'
+import PeragaVideo from './PeragaVideo.vue'
 
 const props = defineProps({
   gerakan: { type: Object, required: true },
@@ -59,7 +66,9 @@ const profile = useProfileStore()
 const prog = getProgram()
 
 const fotoUrl = ref(null)
-// Animasi jadi lapis TERATAS (spec §8); turun ke foto bila id tak ada di manifes.
+// Urutan lapis media: klip video -> animasi rig -> foto -> placeholder.
+// Tiap lapis turun ke lapis berikutnya bila id tak ada di manifesnya.
+const videoAktif = ref(true)
 const animasiAktif = ref(true)
 const aturanLutut = computed(() => prog.aturanLutut || {})
 
@@ -146,6 +155,9 @@ onMounted(async () => {
   overflow: hidden;
   height: 180px;
   background: var(--surface);
+}
+.kartu-media--video {
+  height: 240px;
 }
 .kartu-foto {
   width: 100%;

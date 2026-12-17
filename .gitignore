@@ -16,3 +16,6 @@ OPEN-QUESTIONS.md
 # Artefak eksekutor lokal
 .opencode-exec.log
 .env
+
+# cache Python dari scripts/peraga-video
+__pycache__/

@@ -2,6 +2,27 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/) & [SemVer](https://semver.org/).
 
+## [1.8.0] — 2026-12-17
+
+### Ditambahkan
+- **Klip peraga gerak untuk ke-49 gerakan.** Tiap kartu gerakan kini memutar
+  klip MP4 pendek bergaya flat explainer (figur proporsi dewasa, bayangan dua
+  warna, latar navy) yang berulang tanpa suara. Total ±1,7 MB untuk 49 klip
+  (11–66 KB per klip). Klip hanya diputar saat terlihat di layar dan dijeda
+  saat tab disembunyikan; pengguna dengan `prefers-reduced-motion` mendapat
+  kontrol putar manual alih-alih autoplay.
+- **Pembuat klip `scripts/peraga-video/`** (Python + Pillow + ffmpeg): rig 3D
+  dengan orientasi berdiri/telentang/telungkup/miring, penambatan lantai
+  otomatis, penyelesai titik tumpu (bridge, plank, merangkak), IK tangan, alat
+  peraga (kursi, tembok, kettlebell, dumbbell, band, ransel, matras), dan kamera
+  per gerakan. Pagar lutut ikut terkunci: squat-kursi, goblet, sumo-goblet,
+  reverse-lunge, dan wall-sit gagal dirender bila tekuk lutut > 95°.
+
+### Diubah
+- Urutan lapis media kartu gerakan: klip video → animasi rig lama → foto →
+  placeholder. Id yang tak ada di `public/gerakan-video/index.json` otomatis
+  turun ke lapis berikutnya, jadi aset lama tetap berfungsi.
+
 ## [1.7.1] — 2026-08-15
 
 ### Diperbaiki
